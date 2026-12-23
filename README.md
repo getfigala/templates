@@ -17,6 +17,7 @@ npx figala templates deploy umami
 | [CommaFeed](commafeed) | RSS reader in the style of Google Reader, with a PostgreSQL database. | Free |
 | [Directus](directus) | Headless CMS and data studio on a PostgreSQL database, uploads on a volume, email through Figala. | Free |
 | [Docmost](docmost) | Collaborative wiki and documentation with PostgreSQL, a Valkey queue inside the project, and email through Figala. | Pro |
+| [FreshRSS](freshrss) | Self-hosted RSS reader with its own API for mobile apps; its data in SQLite on a volume. | Free |
 | [Glance](glance) | A dashboard of your feeds on one page: news, RSS, weather, calendar, videos, releases. | Free |
 | [GoatCounter](goatcounter) | Simple web statistics without cookies or tracking of people, with a PostgreSQL database. | Free |
 | [Gotify](gotify) | Push messages from your own scripts and servers to the browser and Android, with a PostgreSQL database. | Pro |
@@ -27,11 +28,17 @@ npx figala templates deploy umami
 | [Memos](memos) | Quick notes in Markdown with tags and attachments; everything in a PostgreSQL database. | Free |
 | [Metabase](metabase) | Business intelligence and dashboards; its own data in PostgreSQL, email through Figala. | Business |
 | [n8n](n8n) | Workflow automation with a PostgreSQL database, webhooks on your own address and email through Figala. | Pro |
+| [NocoDB](nocodb) | Spreadsheet-style tables, forms and views on a PostgreSQL database, with attachments in file storage. | Pro |
+| [Password Pusher](password-pusher) | Send a password or a note as a link that expires after a few views or days, with a PostgreSQL database. | Pro |
 | [PrivateBin](privatebin) | Share a text that expires; it is encrypted in the browser, the server never sees it. With a PostgreSQL database. | Free |
 | [RSS-Bridge](rss-bridge) | Makes RSS and Atom feeds for websites that have none. | Free |
+| [Ryot](ryot) | Track the books, films, shows, games and workouts of your life in one place, with a PostgreSQL database. | Pro |
 | [SearXNG](searxng) | Your own search page that asks many search engines, without a profile of you. | Free |
 | [Umami](umami) | Privacy-focused web analytics without cookies, with a PostgreSQL database. | Free |
+| [Vikunja](vikunja) | Tasks and projects as lists, boards, tables and Gantt charts, with PostgreSQL and file attachments. | Free |
 | [Waline](waline) | Comments and reactions for a blog or a documentation site, with a PostgreSQL database. | Free |
+| [wallabag](wallabag) | Save articles from the web and read them later without the clutter, with a PostgreSQL database. | Free |
+| [Wiki.js](wikijs) | Wiki with a visual and a Markdown editor, search and user groups; pages and uploads in PostgreSQL. | Free |
 | [WordPress](wordpress) | WordPress with a MariaDB database, a real cron and your uploads on a volume. Figala Sites adds the AI agent tools on top of it. | Pro |
 
 ## Frameworks

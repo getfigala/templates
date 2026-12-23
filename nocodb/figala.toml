@@ -1,0 +1,32 @@
+# NocoDB (https://nocodb.com, Sustainable Use License) on Figala: the ready image, PostgreSQL, attachments in the project's
+# file storage; telemetry is off.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.nocodb]
+type = "image"
+image = "docker.io/nocodb/nocodb:2026.12.0"
+primary = true
+port = 8080
+health = "/api/v1/health"
+size = "1gb"
+
+[services.nocodb.env]
+NC_DB = "pg://${{db.PGHOST}}:${{db.PGPORT}}?u=${{db.PGUSER}}&p=${{db.PGPASSWORD}}&d=${{db.PGDATABASE}}"
+NC_AUTH_JWT_SECRET = { generate = "secret" }
+NC_CONNECTION_ENCRYPT_KEY = { generate = "secret" }
+NC_SITE_URL = "${{nocodb.PUBLIC_URL}}"
+NC_INVITE_ONLY_SIGNUP = "true" # the first account is the admin, everybody else needs an invitation
+NC_DISABLE_TELE = "true"
+NC_DISABLE_ERR_REPORTS = "true"
+NC_S3_ENDPOINT = "${{files.S3_ENDPOINT}}"
+NC_S3_REGION = "${{files.S3_REGION}}"
+NC_S3_BUCKET_NAME = "${{files.S3_BUCKET}}"
+NC_S3_ACCESS_KEY = "${{files.S3_ACCESS_KEY_ID}}"
+NC_S3_ACCESS_SECRET = "${{files.S3_SECRET_ACCESS_KEY}}"
+NC_S3_FORCE_PATH_STYLE = "true"
+
+[databases.db]
+engine = "postgres"
+
+[buckets.files]
+public = false

@@ -1,0 +1,23 @@
+# Password Pusher (https://pwpush.com, Apache-2.0) on Figala: the ready image and PostgreSQL. The background jobs (expiry,
+# clean-up) run in the same container.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.pwpush]
+type = "image"
+image = "docker.io/pglombardo/pwpush:2.20.3"
+primary = true
+port = 5100
+health = "/up"
+size = "1gb"
+
+[services.pwpush.env]
+DATABASE_URL = "${{db.DATABASE_URL}}"
+SECRET_KEY_BASE = { generate = "secret" }
+PWPUSH_MASTER_KEY = { generate = "secret" } # encrypts what people send; keep it, without it the stored pushes cannot be read
+PWP__ALLOW_ANONYMOUS = "false" # only signed-in users create secret links; anyone with a link can open it
+PWP__DISABLE_SIGNUPS = "true" # "false" while you add people
+PWP__ENABLE_FILE_PUSHES = "false"
+WEB_CONCURRENCY = "0" # one web process, so it fits in 1 GB
+
+[databases.db]
+engine = "postgres"

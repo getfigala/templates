@@ -1,0 +1,21 @@
+# Wiki.js 3 (https://js.wiki, AGPL-3.0) on Figala: the ready image and PostgreSQL; pages and uploads are in the database.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.wiki]
+type = "image"
+image = "docker.io/requarks/wiki:3.11.0"
+primary = true
+port = 3000
+health = "/"
+size = "512mb"
+
+[services.wiki.env]
+DB_HOST = "${{db.PGHOST}}"
+DB_PORT = "${{db.PGPORT}}"
+DB_USER = "${{db.PGUSER}}"
+DB_PASS = "${{db.PGPASSWORD}}"
+DB_NAME = "${{db.PGDATABASE}}"
+DB_SSL = "false"
+
+[databases.db]
+engine = "postgres"

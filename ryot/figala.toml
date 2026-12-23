@@ -1,0 +1,21 @@
+# Ryot (https://ryot.io, GPL-3.0) on Figala: the ready image, PostgreSQL and a generated admin token; telemetry is off.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.ryot]
+type = "image"
+image = "docker.io/ignisda/ryot:v10.6.8"
+primary = true
+port = 8000
+health = "/health"
+size = "1gb"
+
+[services.ryot.env]
+DATABASE_URL = "${{db.DATABASE_URL}}"
+SERVER_ADMIN_ACCESS_TOKEN = { generate = "secret" }
+FRONTEND_URL = "${{ryot.PUBLIC_URL}}"
+USERS_ALLOW_REGISTRATION = "true" # "false" once everybody has an account
+DISABLE_TELEMETRY = "true"
+TZ = "UTC"
+
+[databases.db]
+engine = "postgres"

@@ -1,0 +1,46 @@
+# Vikunja (https://vikunja.io, AGPL-3.0) on Figala: the ready image, PostgreSQL, attachments in the project's file
+# storage.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.vikunja]
+type = "image"
+image = "docker.io/vikunja/vikunja:2.9.1"
+primary = true
+port = 3456
+health = "/health"
+size = "256mb"
+
+[services.vikunja.env]
+VIKUNJA_SERVICE_PUBLICURL = "${{vikunja.PUBLIC_URL}}"
+VIKUNJA_SERVICE_SECRET = { generate = "secret" }
+VIKUNJA_SERVICE_ENABLEREGISTRATION = "true" # "false" once everybody has an account
+VIKUNJA_DATABASE_TYPE = "postgres"
+VIKUNJA_DATABASE_HOST = "${{db.PGHOST}}:${{db.PGPORT}}"
+VIKUNJA_DATABASE_USER = "${{db.PGUSER}}"
+VIKUNJA_DATABASE_PASSWORD = "${{db.PGPASSWORD}}"
+VIKUNJA_DATABASE_DATABASE = "${{db.PGDATABASE}}"
+VIKUNJA_DATABASE_MAXOPENCONNECTIONS = "20"
+VIKUNJA_DATABASE_MAXIDLECONNECTIONS = "5"
+VIKUNJA_FILES_TYPE = "s3"
+VIKUNJA_FILES_S3_ENDPOINT = "${{files.S3_ENDPOINT}}"
+VIKUNJA_FILES_S3_BUCKET = "${{files.S3_BUCKET}}"
+VIKUNJA_FILES_S3_REGION = "${{files.S3_REGION}}"
+VIKUNJA_FILES_S3_ACCESSKEY = "${{files.S3_ACCESS_KEY_ID}}"
+VIKUNJA_FILES_S3_SECRETKEY = "${{files.S3_SECRET_ACCESS_KEY}}"
+VIKUNJA_FILES_S3_USEPATHSTYLE = "true"
+VIKUNJA_MAILER_ENABLED = "false" # "true" once your sending domain is active: new accounts then confirm their address
+VIKUNJA_MAILER_HOST = "${{mail.SMTP_HOST}}"
+VIKUNJA_MAILER_PORT = "${{mail.SMTP_PORT}}"
+VIKUNJA_MAILER_FORCESSL = "true"
+VIKUNJA_MAILER_USERNAME = "${{mail.SMTP_USER}}"
+VIKUNJA_MAILER_PASSWORD = "${{mail.SMTP_PASSWORD}}"
+VIKUNJA_MAILER_FROMEMAIL = "${{mail.SMTP_FROM}}"
+
+[databases.db]
+engine = "postgres"
+
+[buckets.files]
+public = false
+
+[mail]
+smtp = true

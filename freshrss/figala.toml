@@ -1,0 +1,16 @@
+# FreshRSS (https://freshrss.org, AGPL-3.0) on Figala: the ready image; settings, users and articles (SQLite) on the volume.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.freshrss]
+type = "image"
+image = "docker.io/freshrss/freshrss:1.31.0"
+primary = true
+port = 80
+health = "/i/"
+size = "256mb"
+volume = { path = "/var/www/FreshRSS/data", size = "1gb" }
+
+[services.freshrss.env]
+CRON_MIN = "4,34" # feeds are refreshed twice an hour
+ENABLE_ACCESS_LOG = "0"
+TZ = "UTC"

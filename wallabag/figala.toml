@@ -1,0 +1,39 @@
+# wallabag (https://wallabag.org, MIT) on Figala: the ready image and PostgreSQL. The first start creates the tables, a later
+# version brings them up to date (PREPARE_SH, instead of the image's own slower start).
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.wallabag]
+type = "image"
+image = "docker.io/wallabag/wallabag:2.6.19"
+primary = true
+port = 80
+health = "/api/info"
+size = "512mb"
+start = "sh -c \"$PREPARE_SH\" && exec s6-svscan /etc/s6/"
+volume = { path = "/var/www/wallabag/web/assets/images", size = "1gb" }
+
+[services.wallabag.env]
+SYMFONY__ENV__DOMAIN_NAME = "${{wallabag.PUBLIC_URL}}"
+SYMFONY__ENV__SECRET = { generate = "secret" }
+SYMFONY__ENV__DATABASE_DRIVER = "pdo_pgsql"
+SYMFONY__ENV__DATABASE_HOST = "${{db.PGHOST}}"
+SYMFONY__ENV__DATABASE_PORT = "${{db.PGPORT}}"
+SYMFONY__ENV__DATABASE_NAME = "${{db.PGDATABASE}}"
+SYMFONY__ENV__DATABASE_USER = "${{db.PGUSER}}"
+SYMFONY__ENV__DATABASE_PASSWORD = "${{db.PGPASSWORD}}"
+SYMFONY__ENV__FOSUSER_REGISTRATION = "false"
+PREPARE_SH = '''
+set -e
+cd /var/www/wallabag
+envsubst < /etc/wallabag/parameters.template.yml > app/config/parameters.yml
+envsubst < /etc/wallabag/php-wallabag.template.ini > /etc/php83/conf.d/50_wallabag.ini
+rm -rf var/cache
+export PGPASSWORD="$SYMFONY__ENV__DATABASE_PASSWORD"
+T=$(psql -qAt -h "$SYMFONY__ENV__DATABASE_HOST" -p "$SYMFONY__ENV__DATABASE_PORT" -U "$SYMFONY__ENV__DATABASE_USER" -d "$SYMFONY__ENV__DATABASE_NAME" -c "select to_regclass('wallabag_user')")
+if [ -z "$T" ]; then C="wallabag:install"; else C="doctrine:migrations:migrate --no-interaction"; fi
+su -c "php bin/console $C --env=prod -n" -s /bin/sh nobody
+su -c "php bin/console cache:warmup --env=prod" -s /bin/sh nobody
+'''
+
+[databases.db]
+engine = "postgres"
