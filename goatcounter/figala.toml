@@ -1,0 +1,25 @@
+# GoatCounter (https://www.goatcounter.com, EUPL) on Figala: the ready image and PostgreSQL.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.goatcounter]
+type = "image"
+image = "docker.io/arp242/goatcounter:2.7.0"
+primary = true
+port = 8080
+health = "/status"
+size = "256mb"
+
+[services.goatcounter.env]
+GOATCOUNTER_LISTEN = ":8080"
+GOATCOUNTER_TLS = "http"
+GOATCOUNTER_AUTOMIGRATE = "true"
+GOATCOUNTER_DB = "postgresql"
+PGHOST = "${{db.PGHOST}}"
+PGPORT = "${{db.PGPORT}}"
+PGDATABASE = "${{db.PGDATABASE}}"
+PGUSER = "${{db.PGUSER}}"
+PGPASSWORD = "${{db.PGPASSWORD}}"
+PGSSLMODE = "disable"
+
+[databases.db]
+engine = "postgres"

@@ -1,0 +1,33 @@
+# Directus (https://directus.io, Monospace Sustainable Core License) on Figala: the ready image, PostgreSQL, uploads on a volume.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.directus]
+type = "image"
+image = "docker.io/directus/directus:12.7.0"
+primary = true
+port = 8055
+health = "/server/ping"
+size = "512mb"
+volume = { path = "/directus/uploads", size = "1gb" }
+
+[services.directus.env]
+DB_CLIENT = "pg"
+DB_CONNECTION_STRING = "${{db.DATABASE_URL}}"
+SECRET = { generate = "secret" }
+PUBLIC_URL = "${{directus.PUBLIC_URL}}"
+IP_TRUST_PROXY = "true"
+SESSION_COOKIE_SECURE = "true"
+REFRESH_TOKEN_COOKIE_SECURE = "true"
+EMAIL_TRANSPORT = "smtp"
+EMAIL_SMTP_HOST = "${{mail.SMTP_HOST}}"
+EMAIL_SMTP_PORT = "${{mail.SMTP_PORT}}"
+EMAIL_SMTP_USER = "${{mail.SMTP_USER}}"
+EMAIL_SMTP_PASSWORD = "${{mail.SMTP_PASSWORD}}"
+EMAIL_SMTP_SECURE = "true"
+EMAIL_FROM = "${{mail.SMTP_FROM}}"
+
+[databases.db]
+engine = "postgres"
+
+[mail]
+smtp = true

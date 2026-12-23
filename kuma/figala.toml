@@ -1,0 +1,14 @@
+# Uptime Kuma (https://uptime.kuma.pet, MIT) on Figala: the slim image, SQLite on a volume.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.kuma]
+type = "image"
+image = "docker.io/louislam/uptime-kuma:2.5.12-slim"
+primary = true
+port = 3001
+health = "/"
+size = "512mb"
+volume = { path = "/app/data", size = "1gb" }
+
+[services.kuma.env]
+UPTIME_KUMA_DB_TYPE = "sqlite"

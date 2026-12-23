@@ -1,0 +1,31 @@
+# Grafana (https://grafana.com, AGPL) on Figala: the ready image; dashboards, users and settings in PostgreSQL.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.grafana]
+type = "image"
+image = "docker.io/grafana/grafana:13.4.1-slim"
+primary = true
+port = 3000
+health = "/api/health"
+size = "1gb"
+
+[services.grafana.env]
+GF_SERVER_ROOT_URL = "${{grafana.PUBLIC_URL}}/"
+GF_SECURITY_SECRET_KEY = { generate = "secret" }
+GF_SECURITY_COOKIE_SECURE = "true"
+GF_DATABASE_TYPE = "postgres"
+GF_DATABASE_HOST = "${{db.PGHOST}}:${{db.PGPORT}}"
+GF_DATABASE_NAME = "${{db.PGDATABASE}}"
+GF_DATABASE_USER = "${{db.PGUSER}}"
+GF_DATABASE_PASSWORD = "${{db.PGPASSWORD}}"
+GF_DATABASE_SSL_MODE = "disable"
+GF_DATABASE_MAX_OPEN_CONN = "10"
+# Grafana downloads its data source plugins at every start; the ones below are left out to fit into 1 GB. Take a name off
+# the list to get it back.
+GF_PLUGINS_DISABLE_PLUGINS = "elasticsearch,influxdb,mssql,opentsdb,tempo,jaeger,zipkin,cloudwatch,stackdriver,grafana-azure-monitor-datasource,grafana-pyroscope-datasource,grafana-pyroscope-app,grafana-lokiexplore-app,grafana-exploretraces-app,grafana-metricsdrilldown-app,grafana-advisor-app,grafana-assistantonboarding-app"
+GF_ANALYTICS_REPORTING_ENABLED = "false"
+GF_ANALYTICS_CHECK_FOR_UPDATES = "false"
+GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES = "false"
+
+[databases.db]
+engine = "postgres"

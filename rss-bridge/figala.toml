@@ -1,0 +1,13 @@
+# RSS-Bridge (https://github.com/RSS-Bridge/rss-bridge, Unlicense) on Figala: the ready image, no database.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.rss-bridge]
+type = "image"
+image = "docker.io/rssbridge/rss-bridge:2026-12-19"
+primary = true
+port = 8080
+health = "/static/style.css"
+size = "256mb"
+
+[services.rss-bridge.env]
+HTTP_PORT = "8080"

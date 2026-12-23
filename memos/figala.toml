@@ -1,0 +1,23 @@
+# Memos (https://usememos.com, MIT) on Figala: the ready image and PostgreSQL. The start command writes Memos' own
+# configuration file, so that attachments go into the database: everything is then in the daily backup, and nothing is lost
+# on a new deployment.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.memos]
+type = "image"
+image = "docker.io/neosmemo/memos:26.11.3"
+primary = true
+port = 5230
+health = "/healthz"
+size = "256mb"
+start = "mkdir -p \"$MEMOS_CONFIG_DIR\" && printf '%s' \"$MEMOS_CONFIG_JSON\" > \"$MEMOS_CONFIG_DIR/figala.json\" && exec /usr/local/memos/entrypoint.sh /usr/local/memos/memos"
+
+[services.memos.env]
+MEMOS_DRIVER = "postgres"
+MEMOS_DSN = "${{db.DATABASE_URL}}?sslmode=disable"
+MEMOS_INSTANCE_URL = "${{memos.PUBLIC_URL}}"
+MEMOS_CONFIG_DIR = "/tmp/memos"
+MEMOS_CONFIG_JSON = '{"instanceSettings":[{"name":"instance/settings/STORAGE","storageSetting":{"storageType":"DATABASE"}}]}'
+
+[databases.db]
+engine = "postgres"

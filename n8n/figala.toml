@@ -1,0 +1,38 @@
+# n8n (https://n8n.io, Sustainable Use License) on Figala: the ready image, PostgreSQL, generated keys, email.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.n8n]
+type = "image"
+image = "docker.io/n8nio/n8n:2.48.5"
+primary = true
+port = 5678
+health = "/healthz/readiness"
+size = "1gb"
+volume = { path = "/home/node/.n8n", size = "1gb" }
+
+[services.n8n.env]
+DB_TYPE = "postgresdb"
+DB_POSTGRESDB_HOST = "${{db.PGHOST}}"
+DB_POSTGRESDB_PORT = "${{db.PGPORT}}"
+DB_POSTGRESDB_DATABASE = "${{db.PGDATABASE}}"
+DB_POSTGRESDB_USER = "${{db.PGUSER}}"
+DB_POSTGRESDB_PASSWORD = "${{db.PGPASSWORD}}"
+N8N_ENCRYPTION_KEY = { generate = "secret" }
+N8N_USER_MANAGEMENT_JWT_SECRET = { generate = "secret" }
+N8N_EDITOR_BASE_URL = "${{n8n.PUBLIC_URL}}/"
+N8N_WEBHOOK_URL = "${{n8n.PUBLIC_URL}}/"
+N8N_PROXY_HOPS = "1"
+N8N_EMAIL_MODE = "smtp"
+N8N_SMTP_HOST = "${{mail.SMTP_HOST}}"
+N8N_SMTP_PORT = "${{mail.SMTP_PORT}}"
+N8N_SMTP_USER = "${{mail.SMTP_USER}}"
+N8N_SMTP_PASS = "${{mail.SMTP_PASSWORD}}"
+N8N_SMTP_SENDER = "${{mail.SMTP_FROM}}"
+N8N_SMTP_SSL = "true"
+N8N_SMTP_STARTTLS = "false"
+
+[databases.db]
+engine = "postgres"
+
+[mail]
+smtp = true

@@ -1,0 +1,10 @@
+# IT-Tools (https://it-tools.tech, GPL-3.0) on Figala: the ready image; everything runs in the browser, no database.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.it-tools]
+type = "image"
+image = "docker.io/corentinth/it-tools:2024.10.22-7ca5933"
+primary = true
+port = 80
+health = "/"
+size = "256mb"

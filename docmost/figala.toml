@@ -1,0 +1,37 @@
+# Docmost (https://docmost.com, AGPL) on Figala: the ready image, PostgreSQL, a Valkey queue reachable inside the project only.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.docmost]
+type = "image"
+image = "docker.io/docmost/docmost:0.97.0"
+primary = true
+port = 3000
+health = "/api/health"
+size = "512mb"
+volume = { path = "/app/data/storage", size = "2gb" }
+
+[services.docmost.env]
+APP_URL = "${{docmost.PUBLIC_URL}}"
+APP_SECRET = { generate = "secret" }
+DATABASE_URL = "${{db.DATABASE_URL}}"
+REDIS_URL = "redis://cache:6379"
+MAIL_DRIVER = "smtp"
+SMTP_HOST = "${{mail.SMTP_HOST}}"
+SMTP_PORT = "${{mail.SMTP_PORT}}"
+SMTP_USERNAME = "${{mail.SMTP_USER}}"
+SMTP_PASSWORD = "${{mail.SMTP_PASSWORD}}"
+SMTP_SECURE = "true"
+MAIL_FROM_ADDRESS = "${{mail.SMTP_FROM}}"
+MAIL_FROM_NAME = "Docmost"
+
+[services.cache]
+type = "worker"
+image = "docker.io/valkey/valkey:9.1.4"
+port = 6379
+size = "256mb"
+
+[databases.db]
+engine = "postgres"
+
+[mail]
+smtp = true

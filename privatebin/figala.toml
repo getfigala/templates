@@ -1,0 +1,43 @@
+# PrivateBin (https://privatebin.info, zlib licence) on Figala: the ready image; the pastes are encrypted in the browser and
+# stored in PostgreSQL. The PRIVATEBIN_CONF variable is PrivateBin's own conf.php.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.privatebin]
+type = "image"
+image = "docker.io/privatebin/nginx-fpm-alpine:2.1.1"
+primary = true
+port = 8080
+health = "/"
+size = "256mb"
+start = "mkdir -p /tmp/cfg && printf '%s' \"$PRIVATEBIN_CONF\" > /tmp/cfg/conf.php && export CONFIG_PATH=/tmp/cfg && unset PRIVATEBIN_CONF && exec /etc/init.d/rc.local"
+
+[services.privatebin.env]
+PRIVATEBIN_CONF = """
+;<?php http_response_code(403); /*
+[main]
+name = "PrivateBin"
+basepath = "${{privatebin.PUBLIC_URL}}/"
+discussion = true
+fileupload = false
+sizelimit = 10000000
+[expire]
+default = "1week"
+[traffic]
+limit = 10
+header = "X_FORWARDED_FOR"
+[purge]
+limit = 300
+batchsize = 10
+[model]
+class = Database
+[model_options]
+dsn = "pgsql:host=${{db.PGHOST}};port=${{db.PGPORT}};dbname=${{db.PGDATABASE}}"
+tbl = "privatebin_"
+usr = "${{db.PGUSER}}"
+pwd = "${{db.PGPASSWORD}}"
+opt[12] = true
+;*/
+"""
+
+[databases.db]
+engine = "postgres"

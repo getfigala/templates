@@ -1,0 +1,18 @@
+# Umami (https://umami.is, MIT) on Figala: the ready image, PostgreSQL and a generated APP_SECRET.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.umami]
+type = "image"
+image = "ghcr.io/umami-software/umami:3.5.1"
+primary = true
+port = 3000
+health = "/api/heartbeat"
+size = "512mb"
+
+[services.umami.env]
+DATABASE_URL = "${{db.DATABASE_URL}}"
+APP_SECRET = { generate = "secret" }
+TWO_FACTOR_ENCRYPTION_KEY = { generate = "secret" }
+
+[databases.db]
+engine = "postgres"

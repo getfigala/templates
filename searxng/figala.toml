@@ -1,0 +1,15 @@
+# SearXNG (https://docs.searxng.org, AGPL) on Figala: the ready image, no database.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.searxng]
+type = "image"
+image = "docker.io/searxng/searxng:2026.12.20-7338ddb46"
+primary = true
+port = 8080
+health = "/healthz"
+size = "512mb"
+
+[services.searxng.env]
+SEARXNG_BASE_URL = "${{searxng.PUBLIC_URL}}/"
+SEARXNG_SECRET = { generate = "secret" }
+SEARXNG_IMAGE_PROXY = "true"

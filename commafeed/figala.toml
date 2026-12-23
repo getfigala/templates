@@ -1,0 +1,21 @@
+# CommaFeed (https://www.commafeed.com, Apache-2.0) on Figala: the ready native image and PostgreSQL.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.commafeed]
+type = "image"
+image = "docker.io/athou/commafeed:8.0.0"
+primary = true
+port = 8082
+health = "/"
+size = "512mb"
+start = "exec ./commafeed -Xmx128m"
+
+[services.commafeed.env]
+QUARKUS_DATASOURCE_POSTGRESQL_JDBC_URL = "jdbc:postgresql://${{db.PGHOST}}:${{db.PGPORT}}/${{db.PGDATABASE}}"
+QUARKUS_DATASOURCE_POSTGRESQL_USERNAME = "${{db.PGUSER}}"
+QUARKUS_DATASOURCE_POSTGRESQL_PASSWORD = "${{db.PGPASSWORD}}"
+QUARKUS_HTTP_AUTH_SESSION_ENCRYPTION_KEY = { generate = "secret" }
+QUARKUS_HTTP_PROXY_PROXY_ADDRESS_FORWARDING = "true"
+
+[databases.db]
+engine = "postgres"

@@ -1,0 +1,42 @@
+# Waline (https://waline.js.org, GPL-2.0) on Figala: the ready image and PostgreSQL. On the first start the tables come from
+# Waline's own schema file, pinned to the commit of this version.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.waline]
+type = "image"
+image = "docker.io/lizheming/waline:1.45.0"
+primary = true
+port = 8360
+health = "/ui/login"
+size = "512mb"
+start = "node -e \"$SCHEMA_JS\" && exec node vanilla.js"
+
+[services.waline.env]
+SERVER_URL = "${{waline.PUBLIC_URL}}"
+JWT_TOKEN = { generate = "secret" }
+PG_HOST = "${{db.PGHOST}}"
+PG_PORT = "${{db.PGPORT}}"
+PG_DB = "${{db.PGDATABASE}}"
+PG_USER = "${{db.PGUSER}}"
+PG_PASSWORD = "${{db.PGPASSWORD}}"
+TZ = "UTC"
+AKISMET_KEY = "false" # comments are not sent to Akismet; put your own key here to use it
+SCHEMA_URL = "https://raw.githubusercontent.com/walinejs/waline/c2917d03197af76ac780bad718d63b9a59fa507f/assets/waline.pgsql"
+SCHEMA_JS = '''
+const { Client } = require("pg"), e = process.env;
+(async () => {
+  const db = new Client({ host: e.PG_HOST, port: e.PG_PORT, database: e.PG_DB, user: e.PG_USER, password: e.PG_PASSWORD });
+  await db.connect();
+  const { rows } = await db.query("select to_regclass('wl_comment') as t");
+  if (!rows[0].t) {
+    const r = await fetch(e.SCHEMA_URL);
+    if (!r.ok) throw new Error("schema: HTTP " + r.status);
+    await db.query("begin;" + (await r.text()) + ";commit");
+    console.log("Waline tables created");
+  }
+  await db.end();
+})().catch((err) => { console.error(err); process.exit(1); });
+'''
+
+[databases.db]
+engine = "postgres"

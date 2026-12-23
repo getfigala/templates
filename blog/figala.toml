@@ -1,0 +1,45 @@
+# Ghost (https://ghost.org, MIT) on Figala: the official image with its own MySQL 8.4 (Ghost supports only MySQL 8 in
+# production), reachable inside the project only. Ghost is a trademark of Ghost Foundation - https://ghost.org
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.blog]
+type = "image"
+image = "docker.io/library/ghost:6.78.0"
+primary = true
+port = 2368
+size = "512mb"
+volume = { path = "/var/lib/ghost/content", size = "2gb" }
+# The first MySQL start initialises the data directory and restarts once: Ghost waits until MySQL accepts connections.
+start = "until node -e \"require('net').connect(3306,'mysql').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))\"; do sleep 2; done; exec docker-entrypoint.sh node current/index.js"
+
+[services.blog.env]
+url = "${{blog.PUBLIC_URL}}"
+database__client = "mysql"
+database__connection__host = "mysql"
+database__connection__port = "3306"
+database__connection__user = "ghost"
+database__connection__password = "${{mysql.MYSQL_PASSWORD}}"
+database__connection__database = "ghost"
+mail__transport = "SMTP"
+mail__from = "${{mail.SMTP_FROM}}"
+mail__options__host = "${{mail.SMTP_HOST}}"
+mail__options__port = "${{mail.SMTP_PORT}}"
+mail__options__secure = "true"
+mail__options__auth__user = "${{mail.SMTP_USER}}"
+mail__options__auth__pass = "${{mail.SMTP_PASSWORD}}"
+
+[services.mysql]
+type = "worker"
+image = "docker.io/library/mysql:8.4.13"
+port = 3306
+size = "512mb"
+volume = { path = "/var/lib/mysql", size = "2gb" }
+
+[services.mysql.env]
+MYSQL_DATABASE = "ghost"
+MYSQL_USER = "ghost"
+MYSQL_PASSWORD = { generate = "secret" }
+MYSQL_ROOT_PASSWORD = { generate = "secret" }
+
+[mail]
+smtp = true

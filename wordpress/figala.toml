@@ -1,0 +1,246 @@
+# WordPress (https://wordpress.org, GPL) on Figala: the official image, MariaDB, generated keys and salts, a real cron, email
+# through the Figala mail gate, the security baseline (no XML-RPC, automatic plugin and theme updates, no file editor).
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.web]
+type = "image"
+image = "docker.io/library/wordpress:7.1.5-php8.3-apache"
+primary = true
+port = 80
+size = "512mb"
+volume = { path = "/var/www/html", size = "4gb" }
+# Before Apache starts: the Figala must-use plugin onto the volume (email, security baseline) and the Apache settings
+# for 512 MB and the browser lifetime of CSS, JavaScript, images and fonts; both come from the variables below and are
+# rewritten at every start.
+start = "mkdir -p /var/www/html/wp-content/mu-plugins && printf '%s\\n' \"$SITES_MU_PLUGIN\" > /var/www/html/wp-content/mu-plugins/figala.php && printf '%s\\n' \"$SITES_APACHE_CONF\" > /etc/apache2/conf-enabled/figala.conf && exec docker-entrypoint.sh apache2-foreground"
+
+[services.web.env]
+WORDPRESS_DB_HOST = "${{db.MYSQL_HOST}}"
+WORDPRESS_DB_USER = "${{db.MYSQL_USER}}"
+WORDPRESS_DB_PASSWORD = "${{db.MYSQL_PASSWORD}}"
+WORDPRESS_DB_NAME = "${{db.MYSQL_DATABASE}}"
+WORDPRESS_AUTH_KEY = { generate = "secret" }
+WORDPRESS_SECURE_AUTH_KEY = { generate = "secret" }
+WORDPRESS_LOGGED_IN_KEY = { generate = "secret" }
+WORDPRESS_NONCE_KEY = { generate = "secret" }
+WORDPRESS_AUTH_SALT = { generate = "secret" }
+WORDPRESS_SECURE_AUTH_SALT = { generate = "secret" }
+WORDPRESS_LOGGED_IN_SALT = { generate = "secret" }
+WORDPRESS_NONCE_SALT = { generate = "secret" }
+WORDPRESS_CONFIG_EXTRA = "define('DISABLE_WP_CRON', true); define('DISALLOW_FILE_EDIT', true);"
+SITES_PURGE_KEY = { generate = "secret" }
+SMTP_HOST = "${{mail.SMTP_HOST}}"
+SMTP_PORT = "${{mail.SMTP_PORT}}"
+SMTP_USER = "${{mail.SMTP_USER}}"
+SMTP_PASSWORD = "${{mail.SMTP_PASSWORD}}"
+SMTP_FROM = "${{mail.SMTP_FROM}}"
+SITES_MU_PLUGIN = '''<?php
+/**
+ * Plugin Name: Figala
+ * Description: Email through the Figala mail gate, the security baseline, the edge cache. Written by Figala at every start.
+ */
+defined('ABSPATH') || exit;
+add_action('phpmailer_init', function ($m) {
+	$host = getenv('SMTP_HOST');
+	if (!$host) { return; }
+	$m->isSMTP();
+	$m->Host = $host;
+	$m->Port = (int) (getenv('SMTP_PORT') ?: 465);
+	$m->SMTPSecure = 'ssl';
+	$m->SMTPAuth = true;
+	$m->Username = getenv('SMTP_USER');
+	$m->Password = getenv('SMTP_PASSWORD');
+	$from = getenv('SMTP_FROM');
+	if ($from) { $m->setFrom($from, $m->FromName ?: get_bloginfo('name'), true); }
+});
+add_filter('wp_mail_from', function ($f) { return getenv('SMTP_FROM') ?: $f; });
+add_filter('xmlrpc_enabled', '__return_false');
+add_filter('auto_update_plugin', '__return_true');
+add_filter('auto_update_theme', '__return_true');
+add_action('template_redirect', function () {
+	if (is_user_logged_in() || is_preview() || is_404() || is_search()) { return; }
+	if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) { return; }
+	if (is_singular() && post_password_required()) { return; }
+	header('Figala-Edge-Cache: 1');
+	header('Cloudflare-CDN-Cache-Control: max-age=86400, stale-while-revalidate=60');
+}, 0);
+$GLOBALS['figala_purge'] = false;
+$figala_flag = function () { $GLOBALS['figala_purge'] = true; };
+add_action('transition_post_status', function ($new, $old, $post) {
+	if ($post->post_type === 'revision' || ($new !== 'publish' && $old !== 'publish')) { return; }
+	$GLOBALS['figala_purge'] = true;
+}, 99, 3);
+foreach (['deleted_post', 'switch_theme', 'customize_save_after', 'wp_update_nav_menu', 'edited_term', 'delete_term', 'activated_plugin',
+	'deactivated_plugin', 'upgrader_process_complete', 'wp_set_comment_status', 'update_option_blogname', 'update_option_blogdescription'] as $h) {
+	add_action($h, $figala_flag, 99, 0);
+}
+add_action('comment_post', function ($id, $approved) { if ($approved === 1) { $GLOBALS['figala_purge'] = true; } }, 99, 2);
+add_action('shutdown', function () {
+	$key = getenv('SITES_PURGE_KEY');
+	$public = getenv('FIGALA_PUBLIC_URL');
+	if (!$GLOBALS['figala_purge'] || !$key || !$public) { return; }
+	$cli = defined('WP_CLI') && WP_CLI;
+	wp_remote_post(getenv('SITES_PURGE_URL') ?: 'https://figala.dev/api/sites/purge', ['blocking' => $cli, 'timeout' => $cli ? 5 : 3,
+		'headers' => ['content-type' => 'application/json'], 'body' => wp_json_encode(['host' => parse_url($public, PHP_URL_HOST), 'key' => $key])]);
+});
+if (defined('WP_CLI') && WP_CLI) {
+	/**
+	 * Backups of the site before a change, and the undo: the site's database tables and the plugins and themes, on the
+	 * site's volume (wp-content/figala/backups, not served), the newest 10 kept.
+	 */
+	class Figala_Sites_Backup {
+		const KEEP = 10;
+		private function dir() { return WP_CONTENT_DIR . '/figala/backups'; }
+		private function all() {
+			$list = [];
+			foreach ((array) glob($this->dir() . '/*/meta.json') as $f) {
+				$m = json_decode((string) file_get_contents($f), true);
+				if (is_array($m) && isset($m['id'])) { $list[] = $m; }
+			}
+			usort($list, function ($a, $b) { return strcmp($b['id'], $a['id']); });
+			return $list;
+		}
+		private function save($label) {
+			global $wpdb;
+			$dbh = $wpdb->dbh;
+			$id = gmdate('Ymd\THis\Z') . '-' . substr(md5(uniqid('', true)), 0, 6);
+			$dir = $this->dir() . '/' . $id;
+			if (!wp_mkdir_p($dir)) { WP_CLI::error('cannot create the backup folder'); }
+			$gz = gzopen($dir . '/db.sql.gz', 'wb6');
+			gzwrite($gz, "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n");
+			$tables = [];
+			$res = mysqli_query($dbh, 'SHOW TABLES');
+			while ($row = mysqli_fetch_row($res)) { if (strpos($row[0], $wpdb->prefix) === 0) { $tables[] = $row[0]; } }
+			mysqli_free_result($res);
+			$rows = 0;
+			foreach ($tables as $t) {
+				$create = mysqli_fetch_row(mysqli_query($dbh, "SHOW CREATE TABLE `$t`"))[1];
+				gzwrite($gz, "DROP TABLE IF EXISTS `$t`;\n" . str_replace(["\r", "\n"], ' ', $create) . ";\n");
+				for ($offset = 0; ; $offset += 500) {
+					$res = mysqli_query($dbh, "SELECT * FROM `$t` LIMIT 500 OFFSET $offset");
+					$n = 0;
+					while ($row = mysqli_fetch_row($res)) {
+						$vals = array_map(function ($v) use ($dbh) { return $v === null ? 'NULL' : "'" . mysqli_real_escape_string($dbh, $v) . "'"; }, $row);
+						gzwrite($gz, "INSERT INTO `$t` VALUES (" . implode(',', $vals) . ");\n");
+						$n++;
+					}
+					mysqli_free_result($res);
+					$rows += $n;
+					if ($n < 500) { break; }
+				}
+			}
+			gzwrite($gz, "SET FOREIGN_KEY_CHECKS=1;\n");
+			gzclose($gz);
+			exec('tar -czf ' . escapeshellarg($dir . '/files.tar.gz') . ' -C ' . escapeshellarg(WP_CONTENT_DIR) . ' plugins themes 2>&1', $out, $rc);
+			if ($rc !== 0) { WP_CLI::error('the backup of plugins and themes failed: ' . implode(' ', $out)); }
+			file_put_contents($dir . '/meta.json', wp_json_encode(['id' => $id, 'time' => gmdate('c'), 'label' => mb_substr((string) $label, 0, 300),
+				'tables' => count($tables), 'rows' => $rows, 'bytes' => filesize($dir . '/db.sql.gz') + filesize($dir . '/files.tar.gz')]));
+			foreach (array_slice($this->all(), self::KEEP) as $old) {
+				exec('rm -rf ' . escapeshellarg($this->dir() . '/' . basename($old['id'])));
+			}
+			return $id;
+		}
+		/**
+		 * Save a backup: the database tables of the site, and the plugins and themes.
+		 *
+		 * ## OPTIONS
+		 *
+		 * [--label=<label>]
+		 * : What the backup is before.
+		 */
+		public function backup($args, $assoc) {
+			$id = $this->save($assoc['label'] ?? '');
+			WP_CLI::success("Backup $id saved.");
+		}
+		/**
+		 * The backups, newest first.
+		 *
+		 * ## OPTIONS
+		 *
+		 * [--format=<format>]
+		 * : table or json.
+		 * ---
+		 * default: table
+		 * ---
+		 */
+		public function backups($args, $assoc) {
+			WP_CLI\Utils\format_items($assoc['format'] ?? 'table', $this->all(), ['id', 'time', 'label', 'tables', 'rows', 'bytes']);
+		}
+		/**
+		 * Restore a backup: the database tables, the plugins and the themes. The current state is saved first, so the
+		 * restore can be undone too. Changes made since the backup (posts, comments, orders) are replaced.
+		 *
+		 * ## OPTIONS
+		 *
+		 * [<id>]
+		 * : The backup (wp figala backups).
+		 *
+		 * [--last]
+		 * : The newest backup.
+		 */
+		public function restore($args, $assoc) {
+			$all = $this->all();
+			$id = $args[0] ?? (isset($assoc['last']) && $all ? $all[0]['id'] : '');
+			if ($id === '') { WP_CLI::error('give a backup id (wp figala backups), or --last'); }
+			$dir = $this->dir() . '/' . basename($id);
+			if (!is_file($dir . '/db.sql.gz') || !is_file($dir . '/files.tar.gz')) { WP_CLI::error("no backup $id"); }
+			$before = $this->save("before restoring $id");
+			global $wpdb;
+			$dbh = $wpdb->dbh;
+			$gz = gzopen($dir . '/db.sql.gz', 'rb');
+			$n = 0;
+			while (($line = gzgets($gz)) !== false) {
+				$line = rtrim($line, "\n");
+				if ($line === '') { continue; }
+				if (!mysqli_query($dbh, $line)) {
+					gzclose($gz);
+					WP_CLI::error("the restore stopped at statement $n: " . mysqli_error($dbh) . " (the state before the restore is backup $before)");
+				}
+				$n++;
+			}
+			gzclose($gz);
+			$c = WP_CONTENT_DIR;
+			exec('rm -rf ' . escapeshellarg($c . '/plugins') . ' ' . escapeshellarg($c . '/themes') . ' && tar -xzf ' . escapeshellarg($dir . '/files.tar.gz') . ' -C ' . escapeshellarg($c) . ' 2>&1', $out, $rc);
+			if ($rc !== 0) { WP_CLI::error('the restore of plugins and themes failed: ' . implode(' ', $out) . " (the state before the restore is backup $before)"); }
+			wp_cache_flush();
+			$GLOBALS['figala_purge'] = true;
+			WP_CLI::success("Restored backup $id ($n statements). The state before the restore is backup $before.");
+		}
+	}
+	WP_CLI::add_command('figala', 'Figala_Sites_Backup');
+}'''
+SITES_APACHE_CONF = '''<IfModule mpm_prefork_module>
+	StartServers 2
+	MinSpareServers 2
+	MaxSpareServers 4
+	MaxRequestWorkers 10
+	MaxConnectionsPerChild 1000
+</IfModule>
+<Files "xmlrpc.php">
+	Require all denied
+</Files>
+<Directory "/var/www/html/wp-content/figala">
+	Require all denied
+</Directory>
+<IfModule mod_expires.c>
+	ExpiresActive On
+	ExpiresByType text/css "access plus 1 day"
+	ExpiresByType text/javascript "access plus 1 day"
+	ExpiresByType application/javascript "access plus 1 day"
+	ExpiresByType image/* "access plus 7 days"
+	ExpiresByType font/* "access plus 7 days"
+	ExpiresByType application/vnd.ms-fontobject "access plus 7 days"
+</IfModule>'''
+
+[services.cron]
+type = "cron"
+image = "docker.io/library/wordpress:7.1.5-php8.3-apache"
+schedule = "*/5 * * * *"
+command = "php -r 'file_get_contents(\"http://web/wp-cron.php\");'"
+size = "256mb"
+
+[databases.db]
+engine = "mariadb"
+
+[mail]
+smtp = true

@@ -1,0 +1,27 @@
+# Kutt (https://kutt.to, MIT) on Figala: the ready image, PostgreSQL and a generated JWT secret.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.kutt]
+type = "image"
+image = "docker.io/kutt/kutt:v3.2.7"
+primary = true
+port = 3000
+health = "/api/v2/health"
+size = "512mb"
+# Kutt wants its address without https://
+start = "export DEFAULT_DOMAIN=\"${APP_URL#https://}\"; node_modules/.bin/knex migrate:latest && exec node server/server.js --production"
+
+[services.kutt.env]
+SITE_NAME = "Kutt"
+APP_URL = "${{kutt.PUBLIC_URL}}"
+JWT_SECRET = { generate = "secret" }
+DB_CLIENT = "pg"
+DB_HOST = "${{db.PGHOST}}"
+DB_PORT = "${{db.PGPORT}}"
+DB_NAME = "${{db.PGDATABASE}}"
+DB_USER = "${{db.PGUSER}}"
+DB_PASSWORD = "${{db.PGPASSWORD}}"
+TRUST_PROXY = "true"
+
+[databases.db]
+engine = "postgres"
