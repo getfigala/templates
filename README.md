@@ -49,6 +49,11 @@ These are repositories of their own, so that the deploy button can create yours 
 |---|---|---|
 | [Astro](https://github.com/getfigala/templates-astro) | Astro 7 with server rendering through the Node adapter (standalone). | Free |
 | [Django](https://github.com/getfigala/templates-django) | Django 6.1 with PostgreSQL, gunicorn, WhiteNoise for static files and migrations before every deployment. | Free |
+| [Express](https://github.com/getfigala/templates-express) | Express 5 with PostgreSQL through node-postgres on Node 24, and a migration before every deployment. | Free |
+| [FastAPI](https://github.com/getfigala/templates-fastapi) | FastAPI 0.168 with PostgreSQL through asyncpg, uvicorn, and a migration before every deployment. | Free |
+| [Flask](https://github.com/getfigala/templates-flask) | Flask 3.1 with PostgreSQL through psycopg 3, gunicorn, and a migration before every deployment. | Free |
+| [Go](https://github.com/getfigala/templates-go) | Go 1.27 with net/http and PostgreSQL through pgx: one binary that also runs the migration before every deployment. | Free |
+| [Laravel](https://github.com/getfigala/templates-laravel) | Laravel 13 with PostgreSQL on FrankenPHP: Vite assets, a generated app key, HTTPS behind the proxy and migrations before every deployment. | Free |
 | [Next.js](https://github.com/getfigala/templates-nextjs) | Next.js 16 with Drizzle ORM and PostgreSQL: a guestbook with migrations that run before every deployment. | Free |
 | [Nitro](https://github.com/getfigala/templates-nitro) | Nitro server routes on the node-server preset: a small, fast server with file-based routing. | Free |
 | [Nuxt](https://github.com/getfigala/templates-nuxt) | Nuxt 4 with server rendering on the Nitro node server, with a server API route. | Free |
