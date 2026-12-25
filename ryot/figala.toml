@@ -3,7 +3,7 @@
 
 [services.ryot]
 type = "image"
-image = "docker.io/ignisda/ryot:v10.6.8"
+image = "docker.io/ignisda/ryot:v10.7.1"
 primary = true
 port = 8000
 health = "/health"

@@ -4,7 +4,7 @@
 
 [services.blog]
 type = "image"
-image = "docker.io/library/ghost:6.78.0"
+image = "docker.io/library/ghost:6.85.1"
 primary = true
 port = 2368
 size = "512mb"
