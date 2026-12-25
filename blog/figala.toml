@@ -7,6 +7,8 @@ type = "image"
 image = "docker.io/library/ghost:6.85.1"
 primary = true
 port = 2368
+# Ghost answers 503 while it creates or updates its tables: the deployment is live when this address answers.
+health = "/ghost/api/admin/site/"
 size = "512mb"
 volume = { path = "/var/lib/ghost/content", size = "2gb" }
 # The first MySQL start initialises the data directory and restarts once: Ghost waits until MySQL accepts connections.
@@ -22,6 +24,9 @@ database__connection__password = "${{mysql.MYSQL_PASSWORD}}"
 database__connection__database = "ghost"
 mail__transport = "SMTP"
 mail__from = "${{mail.SMTP_FROM}}"
+# Every email leaves from the address above. Without this Ghost writes to members from noreply@<the address of the site>, which
+# the mail gate refuses until that domain is a sending domain of the project.
+hostSettings__managedEmail__enabled = "true"
 mail__options__host = "${{mail.SMTP_HOST}}"
 mail__options__port = "${{mail.SMTP_PORT}}"
 mail__options__secure = "true"
